@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>번역 찾기 | rfc-ko</title>
-<meta name="description" content="영어 원문이나 한국어 번역 문구로 RFC 번역본을 찾아, 그 문장과 짝이 되는 원문·번역 문장을 함께 봅니다.">
+<meta name="description" content="영어 원문이나 한국어 번역 문구로 RFC 번역본을 찾아, 그 문장과 서로 대응하는 원문·번역 문장을 함께 봅니다.">
 <style>
   :root {
     --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --soft: #f6f8fa; --accent: #0969da;
@@ -70,7 +70,7 @@
     <nav><a href="../">rfc-ko 처음으로</a></nav>
   </div>
   <div class="bar" role="search">
-    <input id="q" type="search" placeholder="예: most highly preferred protocol / 멱등 메서드" aria-label="찾을 문구" autocomplete="off" autofocus>
+    <input id="q" type="search" placeholder="예: most highly preferred protocol / 멱등 메서드" aria-label="찾을 문구" autocomplete="off">
     <select id="rfc" aria-label="RFC"><option value="">모든 RFC</option></select>
     <select id="lang" aria-label="찾을 언어">
       <option value="auto">언어 자동</option>
@@ -88,13 +88,12 @@
 "use strict";
 const PAGE = 200;                 // 목록에 한 번에 보이는 결과 수
 const LEVELS = {
-  sentence: ["문장 짝", ""],
-  weak: ["약한 짝", "weak"],
-  para: ["문단", "weak"],
-  orphan: ["짝 없음", "note"],
+  sentence: ["문장 대응", ""],
+  weak: ["대응 불확실", "weak"],
+  para: ["문단 대응", "weak"],
+  orphan: ["대응 없음", "note"],
   note: ["역주", "note"],
 };
-const ORDER = Object.keys(LEVELS);
 const NAME = { en: "원문", ko: "번역" };
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -124,7 +123,7 @@ function hl(text, re) {
   return out + esc(text.slice(last));
 }
 
-// 번역본 머리말 → GitHub Pages(kramdown GFM) 앵커. 소문자로, 글자·숫자·밑줄·하이픈·공백만 남기고 공백은 하이픈으로.
+// 번역본 머리말 → GitHub Pages(kramdown GFM)의 절 위치 id. 소문자로, 글자·숫자·밑줄·하이픈·공백만 남기고 공백은 하이픈으로.
 function slug(head) {
   return head.toLowerCase().replace(/`/g, "").replace(/[^\p{L}\p{N}_\- ]/gu, "").replace(/ /g, "-");
 }
@@ -183,8 +182,7 @@ function find(q, lang, rfc) {
       hits.push({ r, level, mine: side.map((_, i) => i), theirs: r[other].map((_, i) => i) });
     }
   }
-  // 문장 짝 → 약한 짝 → 문단 → 짝 없음 → 역주. 같은 단계 안에서는 RFC와 절 순서 그대로(안정 정렬)
-  hits.sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
+  // 결과는 RFC 번호와 원문 절 순서 그대로 둔다(색인이 그 순서). 짝 단계로 다시 늘어놓지 않는다.
   return hits;
 }
 
@@ -199,7 +197,7 @@ function render() {
   const rfcs = new Set(hits.map(h => h.r.rfc)).size;
   $("list").innerHTML = `<div id="count">${hits.length}건 · RFC ${rfcs}개</div>` +
     (hits.length ? "" : `<div class="item" style="cursor:default;color:var(--muted)">찾는 문구가 없습니다. 띄어쓰기나 철자를 바꾸거나, 언어를 직접 골라 보세요.</div>`);
-  $("detail").innerHTML = hits.length > 1 ? `<p class="empty">목록에서 결과를 고르세요. ↑↓ 키로 옮길 수 있습니다.</p>` : "";
+  $("detail").innerHTML = hits.length > 1 ? `<p class="empty">목록에서 결과를 고르세요. ↑↓ 키로 다른 결과를 고를 수 있습니다.</p>` : "";
   more();
 }
 
@@ -235,7 +233,9 @@ function pick(i) {
   if (i < 0 || i >= hits.length) return;
   while (i >= shown) more();
   sel = i;
-  for (const el of $("list").querySelectorAll(".item[data-i]")) el.toggleAttribute("aria-current", +el.dataset.i === i);
+  // aria-current는 값이 있어야 한다("true"). 빈 값으로 두면 고른 항목의 칠(.item[aria-current=true])이 들지 않았다.
+  for (const el of $("list").querySelectorAll(".item[data-i]"))
+    if (+el.dataset.i === i) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
   const cur = $("list").querySelector(`.item[data-i="${i}"]`);
   if (cur) cur.scrollIntoView({ block: "nearest" });
   const { r, level, mine, theirs } = hits[i];
@@ -243,10 +243,10 @@ function pick(i) {
   const a = mine.map(k => r[lang][k]).join(" ");
   let b = theirs.map(k => r[other][k]).join(" ");
   let warn = "";
-  if (level === "weak") { warn = "이 문장은 짝이 확실하지 않아, 짝이 되는 문단 전체를 함께 보여 줍니다."; b = r[other].join(" "); }
+  if (level === "weak") { warn = "이 문장에 대응하는 문장이 확실하지 않아, 대응하는 문단 전체를 함께 보여 줍니다."; b = r[other].join(" "); }
   if (level === "para") warn = "찾은 문구가 문장 여럿에 걸쳐 있어 문단 전체를 보여 줍니다.";
-  if (level === "orphan") warn = "이 문단은 짝이 되는 " + NAME[other] + " 문단을 찾지 못했습니다(번역하지 않은 참고 문헌·명단 등).";
-  if (level === "note") warn = "번역자가 덧붙인 역주라 짝이 되는 원문이 없습니다.";
+  if (level === "orphan") warn = "이 문단에 대응하는 " + NAME[other] + " 문단을 찾지 못했습니다(번역하지 않은 참고 문헌·명단 등).";
+  if (level === "note") warn = "번역자가 덧붙인 역주라 대응하는 원문이 없습니다.";
   let html = `<div class="crumb">RFC ${r.rfc} · ${esc(secLabel(r))}
       <a href="${linkEn(r)}" target="_blank" rel="noopener">원문 보기 ↗</a>
       <a href="${linkKo(r)}">번역본 보기</a></div>
@@ -262,17 +262,34 @@ function pick(i) {
       <p lang="${lang}">${col(lang, mine)}</p><p lang="${other}">${col(other, level === "sentence" ? theirs : [])}</p></div></div>`;
   }
   $("detail").innerHTML = html;
+  syncPick(i);
+}
+
+// 고른 결과를 주소에 남긴다: "RFC-절-그 절 안 몇 번째 결과"(예: 9110-9.2.2-1). 색인 순서가 바뀌어도 대체로 같은 곳을 가리킨다.
+function pickKey(i) {
+  const { r } = hits[i];
+  let n = 0;
+  for (let j = 0; j <= i; j++) if (hits[j].r.rfc === r.rfc && hits[j].r.sec === r.sec) n++;
+  return `${r.rfc}-${r.sec}-${n}`;
+}
+function syncPick(i) {
+  const p = new URLSearchParams(location.search);
+  p.set("pick", pickKey(i));
+  history.replaceState(null, "", "?" + p.toString());
 }
 
 function showHelp() {
   const ex = ["most highly preferred protocol", "멱등 메서드", "MUST NOT", "연결 프리페이스"];
   $("detail").innerHTML = `<div class="empty">
-    <p>영어 원문이나 한국어 번역의 문구를 넣으면, 그 문구가 있는 RFC와 절, 짝이 되는 원문·번역 문장을 함께 보여 줍니다.</p>
+    <p>영어 원문이나 한국어 번역의 문구를 넣으면, 그 문구가 있는 RFC와 절, 서로 대응하는 원문·번역 문장을 함께 보여 줍니다.</p>
     <ul>
       <li>한글이 있으면 번역본에서, 없으면 원문에서 찾습니다. 언어는 직접 고를 수도 있습니다.</li>
       <li>원문은 문구에 대문자가 있을 때만 대소문자를 가립니다("MUST NOT"은 규범 키워드만).</li>
       <li>번역본은 띄어쓰기 차이를 무시합니다.</li>
-      <li>"약한 짝"은 문장 짝이 확실하지 않아 문단 전체를 함께 보여 주는 결과입니다.</li>
+      <li>"문장 대응"은 찾은 문장과, 다른 언어에서 그 문장에 대응하는 문장을 보여 줍니다.</li>
+      <li>"대응 불확실"은 대응하는 문장이 확실하지 않아 문단 전체를 함께 보여 주는 결과입니다.</li>
+      <li>"문단 대응"은 찾은 문구가 문장 여럿에 걸쳐 문단끼리 보여 주는 결과입니다.</li>
+      <li>결과는 RFC 번호와 원문의 절 순서대로 나옵니다.</li>
     </ul>
     <p>예: ${ex.map(e => `<button data-q="${esc(e)}">${esc(e)}</button>`).join(" · ")}</p></div>`;
   for (const b of $("detail").querySelectorAll("button[data-q]")) b.onclick = () => { $("q").value = b.dataset.q; search(); };
@@ -285,6 +302,7 @@ function syncUrl(q, rfc) {
   if (rfc) p.set("rfc", rfc);
   const s = p.toString();
   history.replaceState(null, "", s ? "?" + s : location.pathname);
+  document.title = q.trim() ? `${q.trim()} – 번역 찾기 | rfc-ko` : "번역 찾기 | rfc-ko";
 }
 
 let timer;
@@ -303,6 +321,11 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowUp") { e.preventDefault(); pick(Math.max(sel - 1, 0)); }
 });
 
+// 입력 칸에 커서를 둔다. 좁은 화면에서 고른 결과가 있는 링크로 열면 결과로 옮겨야 하므로 두지 않는다
+// (입력 칸에 커서를 두면 브라우저가 화면을 맨 위로 되돌린다).
+const NARROW_PICK = new URLSearchParams(location.search).has("pick") && matchMedia("(max-width: 760px)").matches;
+if (!NARROW_PICK) $("q").focus();
+
 $("mode").textContent = "색인을 불러오는 중…";
 fetch("search-index.json")
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -316,7 +339,17 @@ fetch("search-index.json")
     if (p.get("lang")) $("lang").value = p.get("lang");
     if (p.get("rfc")) $("rfc").value = p.get("rfc");
     $("mode").textContent = "";
-    if (p.get("q")) { $("q").value = p.get("q"); search(); } else showHelp();
+    if (p.get("q")) {
+      $("q").value = p.get("q");
+      search();
+      // 나눈 링크에 고른 결과가 있으면 그 결과를 연다. 없으면(번역본이 바뀌어 찾지 못하면) 목록만 보인다.
+      const want = p.get("pick");
+      const i = want ? hits.findIndex((_, k) => pickKey(k) === want) : -1;
+      if (i >= 0) {
+        pick(i);
+        if (NARROW_PICK) $("detail").scrollIntoView({ block: "start" });
+      }
+    } else showHelp();
   })
   .catch(err => { $("mode").textContent = "색인을 불러오지 못했습니다(" + err.message + "). 잠시 뒤 다시 열어 보세요."; });
 </script>
