@@ -51,7 +51,7 @@ RFC 8174 이전 문서처럼 문구가 다르면(예: "described in RFC 2119"로
 | 키워드 | 원문 | 번역 |
 |---|---|---|
 | MUST | Clients and servers MUST treat an invalid connection preface as a connection error (Section 5.4.1) of type PROTOCOL_ERROR. | 클라이언트와 서버는 유효하지 않은 연결 프리페이스를 반드시 `PROTOCOL_ERROR` 유형의 연결 오류(5.4.1절)로 처리해야 한다(MUST). |
-| MUST (수동태) | The SETTINGS frames received from a peer as part of the connection preface MUST be acknowledged (see Section 6.5.3) after sending the connection preface. | 엔드포인트는 연결 프리페이스의 일부로 피어에게서 받은 `SETTINGS` 프레임에, 자신의 연결 프리페이스를 보낸 뒤 반드시 확인 응답을 보내야 한다(MUST)(6.5.3절 참조). |
+| MUST (수동태) | The SETTINGS frames received from a peer as part of the connection preface MUST be acknowledged (see Section 6.5.3) after sending the connection preface. | 엔드포인트는 연결 프리페이스의 일부로 피어에게서 받은 `SETTINGS` 프레임에, 자신의 연결 프리페이스를 보낸 후 반드시 확인 응답을 보내야 한다(MUST)(6.5.3절 참조). |
 | MUST NOT | Endpoints MUST NOT exceed the limit set by their peer. | 엔드포인트는 피어가 설정한 한도를 초과해서는 안 된다(MUST NOT). |
 | SHOULD | Endpoints SHOULD send a GOAWAY frame when ending a connection, providing that circumstances permit it. | 엔드포인트는 상황이 허락한다면 연결을 끝낼 때 `GOAWAY` 프레임을 보내야 한다(SHOULD). |
 | SHOULD NOT | Endpoints SHOULD NOT use timers for this purpose. | 엔드포인트는 이 목적으로 타이머를 사용하지 않아야 한다(SHOULD NOT). |
@@ -335,7 +335,7 @@ RFC 8174 이전 문서처럼 문구가 다르면(예: "described in RFC 2119"로
 | range specifier | 범위 지정자 | 범위 단위와 짝을 이루는 범위 표현(14.1.1절). ABNF 규칙 이름 `range-spec`, `ranges-specifier`는 원어 | RFC 9110 |
 | range unit | 범위 단위 | 범위를 세는 단위, 예: bytes(14.1절). ABNF 규칙 이름 `range-unit`은 원어 | RFC 9110 |
 | re-identification | 재식별 | 동사는 재식별하다. TTA: 재식별화. 정보통신기술용어해설: 해당 항목 없음 | 공통 |
-| reactive negotiation | 사후 협상 | 일명 에이전트 주도 협상. 첫 응답을 받은 뒤 사용자 에이전트가 선택(12.2절) | RFC 9110 |
+| reactive negotiation | 사후 협상 | 일명 에이전트 주도 협상. 첫 응답을 받은 후 사용자 에이전트가 선택(12.2절) | RFC 9110 |
 | realm | 영역 | 매개 변수 이름 `realm`은 원어. 첫 등장에 "영역(realm)". TTA·정보통신기술용어해설: 없음 | RFC 9110 |
 | reason phrase | 이유 구문 | 상태 코드 뒤의 설명 문구(6.2절). TTA·정보통신기술용어해설: 없음 | RFC 9110 |
 | recipient | 수신자 | | 공통 |
@@ -384,7 +384,7 @@ RFC 8174 이전 문서처럼 문구가 다르면(예: "described in RFC 2119"로
 | server-driven negotiation | 서버 주도 협상 | proactive negotiation의 다른 이름(12.1절) | RFC 9110 |
 | server-wide | 서버 전체 | "server-wide OPTIONS request"는 서버 전체 `OPTIONS` 요청(3.2절) | RFC 9112 |
 | shared cache | 공유 캐시 | | RFC 9110 |
-| short-circuit | 건너뛰다 | 동사. 뒤 단계를 생략한다는 뜻(13.1.5절). 정보통신기술용어해설: 단락 평가, 숏컷(지름길), 단축 평가. TTA: 해당 항목 없음(전기 단락만) | 공통 |
+| short-circuit | 건너뛰다 | 동사. 이후 단계를 생략한다는 뜻(13.1.5절). 정보통신기술용어해설: 단락 평가, 숏컷(지름길), 단축 평가. TTA: 해당 항목 없음(전기 단락만) | 공통 |
 | side effect | 부작용 | 정보통신기술용어해설: 부수 효과, 부가 효과, 부작용. TTA: 없음 | 공통 |
 | single part / multiple parts | 단일 파트 / 다중 파트 | `206` 응답이 전송하는 범위 수(15.3.7.1·15.3.7.2절) | RFC 9110 |
 | singleton field | 단일 값 필드 | 구성원 하나만 예상하는 필드(5.5절). TTA·정보통신기술용어해설: 없음 | RFC 9110 |
