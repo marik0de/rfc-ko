@@ -35,6 +35,7 @@
   .badge { font-size: 11px; padding: 0 6px; border-radius: 10px; background: #ddf4ff; color: #0550ae; white-space: nowrap; margin-left: 4px; }
   .badge.weak { background: #fff8c5; color: #7d4e00; }
   .badge.note { background: #ffebe9; color: #a40e26; }
+  .badge.title { background: #dafbe1; color: #116329; }
   mark { background: var(--hit); color: inherit; border-radius: 2px; padding: 0 1px; }
   #more { margin: 12px 16px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
   #detail { padding: 20px 28px; overflow-y: auto; }
@@ -112,6 +113,7 @@ const LEVELS = {
   para: ["문단 대응", "weak"],
   orphan: ["대응 없음", "note"],
   note: ["역주", "note"],
+  title: ["절 제목", "title"],
 };
 const NAME = { en: "원문", ko: "번역" };
 const $ = id => document.getElementById(id);
@@ -251,6 +253,10 @@ function find(q, lang, rfc) {
   const other = lang === "ko" ? "en" : "ko";
   for (const r of INDEX) {
     if (rfc && String(r.rfc) !== rfc) continue;
+    if (r.kind === "title") {   // 절 제목. 원문에서 찾을 때는 원문 제목, 번역본에서 찾을 때는 번역 제목
+      if (test(rx, r["title_" + lang])) hits.push({ r, level: "title", mine: [], theirs: [] });
+      continue;
+    }
     const side = r[lang];
     if (!side.length) continue;
     let found = false;
@@ -295,7 +301,7 @@ function more() {
   let html = "";
   for (let i = shown; i < end; i++) {
     const h = hits[i], [name, cls] = LEVELS[h.level];
-    let text = h.mine.map(k => h.r[lang][k]).join(" ");
+    const text = h.level === "title" ? h.r["title_" + lang] : h.mine.map(k => h.r[lang][k]).join(" ");
     html += `<button class="item" data-i="${i}">
       <div class="where"><b>RFC ${h.r.rfc}</b> ${esc(secLabel(h.r))} ${/^\d|^[A-Z]/.test(h.r.sec) ? esc(h.r.title_ko) : ""}<span class="badge ${cls}">${name}</span></div>
       <div class="snip">${snippet(text)}</div></button>`;
@@ -328,9 +334,11 @@ function pick(i) {
   if (cur) cur.scrollIntoView({ block: "nearest" });
   const { r, level, mine, theirs } = hits[i];
   const other = lang === "ko" ? "en" : "ko";
-  const a = mine.map(k => r[lang][k]).join(" ");
-  let b = theirs.map(k => r[other][k]).join(" ");
+  const isTitle = level === "title";
+  const a = isTitle ? r["title_" + lang] : mine.map(k => r[lang][k]).join(" ");
+  let b = isTitle ? r["title_" + other] : theirs.map(k => r[other][k]).join(" ");
   let warn = "";
+  if (isTitle) warn = "절 제목에서 찾았습니다. 그 절의 본문은 위의 원문 보기·번역본 보기로 볼 수 있습니다.";
   if (level === "weak") { warn = "이 문장에 대응하는 문장이 확실하지 않아, 대응하는 문단 전체를 함께 보여 줍니다."; b = r[other].join(" "); }
   if (level === "para") warn = "찾은 문구가 문장 여럿에 걸쳐 있어 문단 전체를 보여 줍니다.";
   if (level === "orphan") warn = "이 문단에 대응하는 " + NAME[other] + " 문단을 찾지 못했습니다(번역하지 않은 참고 문헌·명단 등).";
@@ -341,8 +349,8 @@ function pick(i) {
     <h2>${esc(r.title_ko)} ${r.title_en && r.title_en !== r.title_ko ? `<small>${esc(r.title_en)}</small>` : ""}</h2>
     ${warn ? `<div class="warn">${warn}</div>` : ""}
     <div class="pairbox">
-      <div class="side" lang="${lang}"><div class="label">${NAME[lang]} · 찾은 문구</div><div class="text">${hl(a, rx)}</div></div>
-      ${b ? `<div class="side" lang="${other}"><div class="label">${NAME[other]}</div><div class="text">${esc(b)}</div></div>` : ""}
+      <div class="side" lang="${lang}"><div class="label">${NAME[lang]}${isTitle ? " 제목" : ""} · 찾은 문구</div><div class="text">${hl(a, rx)}</div></div>
+      ${b ? `<div class="side" lang="${other}"><div class="label">${NAME[other]}${isTitle ? " 제목" : ""}</div><div class="text">${esc(b)}</div></div>` : ""}
     </div>`;
   if ((level === "sentence" || level === "weak") && (r.en.length > 1 || r.ko.length > 1)) {
     const col = (k, on) => r[k].map((s, j) => `<span class="${on.includes(j) ? "on" : ""}">${esc(s)}</span>`).join(" ");
@@ -354,10 +362,12 @@ function pick(i) {
 }
 
 // 고른 결과를 주소에 남긴다: "RFC-절-그 절 안 몇 번째 결과"(예: 9110-9.2.2-1). 색인 순서가 바뀌어도 대체로 같은 곳을 가리킨다.
+// 절 제목 결과는 "RFC-절-t". 본문 결과의 번호에는 넣지 않아, 제목 찾기가 생기기 전에 나눈 링크가 같은 곳을 가리킨다.
 function pickKey(i) {
   const { r } = hits[i];
+  if (hits[i].level === "title") return `${r.rfc}-${r.sec}-t`;
   let n = 0;
-  for (let j = 0; j <= i; j++) if (hits[j].r.rfc === r.rfc && hits[j].r.sec === r.sec) n++;
+  for (let j = 0; j <= i; j++) if (hits[j].level !== "title" && hits[j].r.rfc === r.rfc && hits[j].r.sec === r.sec) n++;
   return `${r.rfc}-${r.sec}-${n}`;
 }
 function syncPick(i) {
@@ -373,10 +383,12 @@ function showHelp() {
     <ul>
       <li>한글이 있으면 번역본에서, 없으면 원문에서 찾습니다. 언어는 직접 고를 수도 있습니다.</li>
       <li>원문은 문구에 대문자가 있을 때만 대소문자를 가립니다("MUST NOT"은 규범 키워드만).</li>
+      <li>대소문자와 상관없이 찾으려면 전부 소문자로 넣습니다("status of this memo").</li>
       <li>번역본은 띄어쓰기 차이를 무시합니다.</li>
       <li>"문장 대응"은 찾은 문장과, 다른 언어에서 그 문장에 대응하는 문장을 보여 줍니다.</li>
       <li>"대응 불확실"은 대응하는 문장이 확실하지 않아 문단 전체를 함께 보여 주는 결과입니다.</li>
       <li>"문단 대응"은 찾은 문구가 문장 여럿에 걸쳐 문단끼리 보여 주는 결과입니다.</li>
+      <li>"절 제목"은 절 제목에서 찾은 결과입니다. 목차는 찾지 않습니다.</li>
       <li>결과는 RFC 번호와 원문의 절 순서대로 나옵니다.</li>
       <li>찾은 말에 <a href="../glossary.html">용어집</a>의 용어가 들어 있으면 원어와 번역어를 함께 보여 줍니다.</li>
     </ul>
